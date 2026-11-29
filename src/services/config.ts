@@ -102,9 +102,8 @@ export async function resolveApiKey(
  * Resolve the API base URL from the config resolution chain:
  * 1. Override (from CLI flag)
  * 2. Per-invocation experimental override
- * 3. Persistent experimental mode
- * 4. NIA_BASE_URL environment variable
- * 5. Config file (~/.config/nia/config.json)
+ * 3. NIA_BASE_URL or NIA_API_URL environment variable
+ * 4. Config file (~/.config/nia/config.json)
  *
  * Returns the default URL if no override is found.
  */
@@ -115,7 +114,7 @@ export async function resolveBaseUrl(override?: string): Promise<string> {
 
 	const config = await configStore.read();
 	const runtimeOverride = getExperimentalOverride();
-	const envBaseUrl = process.env.NIA_BASE_URL;
+	const envBaseUrl = process.env.NIA_BASE_URL || process.env.NIA_API_URL;
 
 	if (runtimeOverride === true) {
 		return EXPERIMENTAL_BASE_URL;
@@ -131,10 +130,6 @@ export async function resolveBaseUrl(override?: string): Promise<string> {
 		}
 
 		return DEFAULT_BASE_URL;
-	}
-
-	if (config.useExperimentalApi) {
-		return EXPERIMENTAL_BASE_URL;
 	}
 
 	if (envBaseUrl) {

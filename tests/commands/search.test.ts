@@ -12,6 +12,7 @@ import { formatWithOptions } from "node:util";
 import {
 	getConfigDirPath,
 	resetConfig,
+	setExperimentalOverride,
 	writeConfig,
 } from "../helpers/config-store.ts";
 
@@ -334,7 +335,6 @@ describe("search commands", () => {
 			baseUrl: "https://apigcp.trynia.ai/v2",
 			output: undefined,
 		});
-
 		mockUniversal.mockClear();
 		mockQuery.mockClear();
 		mockWeb.mockClear();
@@ -424,6 +424,7 @@ describe("search commands", () => {
 			// Ignore
 		}
 		globalThis.fetch = originalFetch;
+		setExperimentalOverride(undefined);
 	});
 
 	afterAll(() => {
@@ -613,6 +614,7 @@ describe("search commands", () => {
 				useExperimentalApi: true,
 				output: undefined,
 			});
+			setExperimentalOverride(true);
 
 			const { searchCommand } = await import("../../src/commands/search.ts");
 			const originalLog = console.log;

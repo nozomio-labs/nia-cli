@@ -459,6 +459,7 @@ describe("cli sdk adapter", () => {
 			useExperimentalApi: true,
 			output: undefined,
 		});
+		setExperimentalOverride(true);
 
 		const sdk = await createCliSdk();
 		const result = await sdk.usage.getSummary();
@@ -480,6 +481,7 @@ describe("cli sdk adapter", () => {
 			useExperimentalApi: true,
 			output: undefined,
 		});
+		setExperimentalOverride(true);
 
 		const sdk = await createCliSdk();
 		const created = await sdk.sources.create({
@@ -543,6 +545,7 @@ describe("cli sdk adapter", () => {
 			useExperimentalApi: true,
 			output: undefined,
 		});
+		setExperimentalOverride(true);
 
 		const sdk = await createCliSdk();
 		const fetched = await sdk.sources.get("src_1");
@@ -627,6 +630,7 @@ describe("cli sdk adapter", () => {
 			useExperimentalApi: true,
 			output: undefined,
 		});
+		setExperimentalOverride(true);
 
 		const sdk = await createCliSdk();
 		const sandboxResult = await sdk.sandbox.search({
@@ -769,7 +773,6 @@ describe("cli sdk adapter", () => {
 			useExperimentalApi: false,
 			output: undefined,
 		});
-
 		const sdk = await createCliSdk();
 		await sdk.usage.getSummary();
 		await sdk.sources.list({ query: "legacy" });
@@ -854,6 +857,7 @@ describe("cli sdk adapter", () => {
 			useExperimentalApi: true,
 			output: undefined,
 		});
+		setExperimentalOverride(true);
 
 		const sdk = await createCliSdk();
 
@@ -881,6 +885,7 @@ describe("cli sdk adapter", () => {
 			useExperimentalApi: true,
 			output: undefined,
 		});
+		setExperimentalOverride(true);
 
 		const sdk = await createCliSdk();
 		const result = await sdk.sources.resolve("Example Docs", "documentation");
@@ -911,6 +916,7 @@ describe("cli sdk adapter", () => {
 			useExperimentalApi: true,
 			output: undefined,
 		});
+		setExperimentalOverride(true);
 
 		const sdk = await createCliSdk();
 		const result = await sdk.search.query({

@@ -3,8 +3,7 @@ import { setExperimentalOverride } from "../services/config.ts";
 
 const experimentalFlagDef: FlagDef = {
 	type: "boolean",
-	description:
-		"Use the experimental load-balanced API for this command; root-only usage persists the preference",
+	description: "Use the experimental load-balanced API for this command",
 	inherit: true,
 };
 

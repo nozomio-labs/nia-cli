@@ -18,6 +18,7 @@ describe("sdk service", () => {
 		}
 		delete process.env.NIA_API_KEY;
 		delete process.env.NIA_BASE_URL;
+		delete process.env.NIA_API_URL;
 		setExperimentalOverride(undefined);
 	});
 
@@ -30,6 +31,7 @@ describe("sdk service", () => {
 		}
 		delete process.env.NIA_API_KEY;
 		delete process.env.NIA_BASE_URL;
+		delete process.env.NIA_API_URL;
 		setExperimentalOverride(undefined);
 	});
 
@@ -83,7 +85,7 @@ describe("sdk service", () => {
 			expect(OpenAPI.BASE).toBe("https://apigcp.trynia.ai/v2");
 		});
 
-		test("uses experimental base URL when enabled in config", async () => {
+		test("ignores saved experimental preference", async () => {
 			await writeConfig({
 				apiKey: "nia_from_config",
 				baseUrl: "https://custom.example.com",
@@ -92,7 +94,7 @@ describe("sdk service", () => {
 			});
 
 			await createSdk();
-			expect(OpenAPI.BASE).toBe("https://api.trynia.ai");
+			expect(OpenAPI.BASE).toBe("https://custom.example.com");
 		});
 
 		test("uses experimental base URL when runtime override is enabled", async () => {

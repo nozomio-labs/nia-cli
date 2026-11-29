@@ -9,7 +9,7 @@ import {
 	writeConfig,
 } from "./helpers/config-store.ts";
 
-describe("root command experimental persistence", () => {
+describe("root command experimental setting", () => {
 	beforeEach(async () => {
 		setExperimentalOverride(undefined);
 		try {
@@ -29,7 +29,7 @@ describe("root command experimental persistence", () => {
 		setExperimentalOverride(undefined);
 	});
 
-	test("persists experimental mode when run from the root command", async () => {
+	test("does not persist experimental mode from the root command", async () => {
 		const originalLog = console.log;
 		const messages: string[] = [];
 		console.log = ((message: string) => {
@@ -45,13 +45,13 @@ describe("root command experimental persistence", () => {
 			console.log = originalLog;
 		}
 
-		expect((await readConfig()).useExperimentalApi).toBe(true);
+		expect((await readConfig()).useExperimentalApi).toBe(false);
 		expect(messages).toEqual([
-			"Experimental API enabled. Future commands will use the experimental API.",
+			"Experimental API enabled. Use --experimental on commands to enable it.",
 		]);
 	});
 
-	test("persists disabling experimental mode when run from the root command", async () => {
+	test("does not change saved preference from the root command", async () => {
 		await writeConfig({
 			apiKey: undefined,
 			baseUrl: "https://configured.example.com",
@@ -72,9 +72,9 @@ describe("root command experimental persistence", () => {
 			console.log = originalLog;
 		}
 
-		expect((await readConfig()).useExperimentalApi).toBe(false);
+		expect((await readConfig()).useExperimentalApi).toBe(true);
 		expect(messages).toEqual([
-			"Experimental API disabled. Future commands will use the standard API.",
+			"Experimental API disabled. Use --experimental on a command to enable it.",
 		]);
 	});
 });
