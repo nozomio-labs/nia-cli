@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	mock,
+	test,
+} from "bun:test";
 import { rmSync } from "node:fs";
 
 const originalFetch = globalThis.fetch;
@@ -328,8 +336,18 @@ mock.module("@nozomioai/nia-sdk", () => ({
 
 mock.module("nia-ai-ts", () => ({
 	ApiError: class extends Error {
-		status = 500;
+		status: number;
 		body?: unknown;
+		constructor(
+			_request?: unknown,
+			response?: { status?: number; body?: unknown },
+			message?: string,
+		) {
+			super(message ?? "ApiError");
+			this.name = "ApiError";
+			this.status = response?.status ?? 500;
+			this.body = response?.body;
+		}
 	},
 	NiaSDK: class {
 		search = {
@@ -430,7 +448,11 @@ describe("cli sdk adapter", () => {
 		globalThis.fetch = originalFetch;
 	});
 
-	test("uses the experimental sdk for usage when enabled for this invocation", async () => {
+	afterAll(() => {
+		mock.restore();
+	});
+
+	test("uses the experimental sdk for usage when experimental mode is enabled", async () => {
 		await writeConfig({
 			apiKey: "nia_exp_key",
 			baseUrl: "https://apigcp.trynia.ai/v2",

@@ -2,6 +2,7 @@ import { annotate } from "@crustjs/skills";
 import { OpenAPI } from "nia-ai-ts";
 import { app } from "../app.ts";
 import { resolveBaseUrl } from "../services/config.ts";
+import { paginateAll } from "../services/pagination.ts";
 import { createSdk } from "../services/sdk.ts";
 import { createResponseError, withErrorHandling } from "../utils/errors.ts";
 import { createOutput } from "../utils/output.ts";
@@ -69,6 +70,37 @@ async function vaultFetch(
 		);
 	}
 	return (await response.json()) as Record<string, unknown>;
+}
+
+/**
+ * Shape returned by `GET /vaults/available-sources` — a `{ sources: [...] }`
+ * wrapper. We only need `id` on each entry for the `--all` bulk-add flow.
+ */
+type AvailableVaultSource = { id: string };
+
+/**
+ * Page through `/vaults/available-sources` and return every available
+ * source id. Paginated because the backend now rejects `limit > 100`;
+ * previously this was a single `?limit=500` call which broke
+ * `nia vault add-source --all` with:
+ *
+ *     Validation error: query → limit: Input should be less than or equal to 100
+ *
+ * Accepts an injectable fetcher so this is unit-testable without touching
+ * the network. Production callers pass a closure around `vaultFetch`.
+ */
+export async function fetchAllAvailableVaultSources(
+	fetchAvailable: (
+		query: Record<string, string | number | undefined>,
+	) => Promise<{ sources?: AvailableVaultSource[] } | unknown>,
+): Promise<AvailableVaultSource[]> {
+	return paginateAll<AvailableVaultSource>(async ({ limit, offset }) => {
+		const result = (await fetchAvailable({ limit, offset })) as
+			| { sources?: AvailableVaultSource[] }
+			| null
+			| undefined;
+		return result ?? { sources: [] };
+	});
 }
 
 // ---------------------------------------------------------------------------
@@ -268,20 +300,63 @@ const addSourceCommand = app
 		{
 			name: "source-id",
 			type: "string",
-			description: "Indexed source ID to add",
-			required: true,
+			description: "Indexed source ID to add (omit when using --all)",
 		},
 	] as const)
+	.flags({
+		all: {
+			type: "boolean",
+			description: "Add every available indexed source to the vault",
+		},
+	})
 	.run(async ({ args, flags }) => {
 		const fmt = createOutput({ color: flags.color });
 		await withErrorHandling({ domain: "Vault" }, async () => {
-			const result = await vaultFetch(
-				"POST",
-				`/${args.id}/sources`,
-				flags["api-key"],
-				{ source_id: args["source-id"] },
-			);
-			fmt.output(result);
+			if (flags.all) {
+				const sourceIds = await fetchAllAvailableVaultSources((query) =>
+					vaultFetch(
+						"GET",
+						"/available-sources",
+						flags["api-key"],
+						undefined,
+						query,
+					),
+				);
+				if (sourceIds.length === 0) {
+					fmt.output({ message: "No available sources found" });
+					return;
+				}
+
+				let added = 0;
+				for (const source of sourceIds) {
+					try {
+						await vaultFetch("POST", `/${args.id}/sources`, flags["api-key"], {
+							source_id: source.id,
+						});
+						added++;
+					} catch {
+						fmt.output({
+							warning: `Failed to add source ${source.id}, skipping`,
+						});
+					}
+				}
+				fmt.output({
+					message: `Added ${added} of ${sourceIds.length} available sources`,
+				});
+			} else {
+				if (!args["source-id"]) {
+					throw new Error(
+						"source-id argument is required (or use --all to add every source)",
+					);
+				}
+				const result = await vaultFetch(
+					"POST",
+					`/${args.id}/sources`,
+					flags["api-key"],
+					{ source_id: args["source-id"] },
+				);
+				fmt.output(result);
+			}
 		});
 	});
 
@@ -545,7 +620,7 @@ const searchCommand = app
 //                                  right install command.
 // ---------------------------------------------------------------------------
 
-function vaultSlug(displayName: string): string {
+export function vaultSlug(displayName: string): string {
 	const cleaned = (displayName || "nia")
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
@@ -553,7 +628,7 @@ function vaultSlug(displayName: string): string {
 	return cleaned || "nia";
 }
 
-function generateVaultBashExamples(vaultId: string): string {
+export function generateVaultBashExamples(vaultId: string): string {
 	return `\`\`\`bash
 # Tree the vault
 nia sources tree ${vaultId}
@@ -590,7 +665,10 @@ nia vault info ${vaultId}     # poll workflow status
 \`\`\``;
 }
 
-function generateVaultAgentsMd(vaultId: string, displayName: string): string {
+export function generateVaultAgentsMd(
+	vaultId: string,
+	displayName: string,
+): string {
 	const safe = displayName || "Nia";
 	return `## ${safe} Vault
 
@@ -610,7 +688,10 @@ ${generateVaultBashExamples(vaultId)}
 `;
 }
 
-function generateVaultSkillMd(vaultId: string, displayName: string): string {
+export function generateVaultSkillMd(
+	vaultId: string,
+	displayName: string,
+): string {
 	const safe = displayName || "Nia";
 	const slug = vaultSlug(displayName);
 	return `---
@@ -656,7 +737,10 @@ When you write to a vault file from a bash session or via \`nia sources write\`,
 `;
 }
 
-function generateVaultSetupMd(vaultId: string, displayName: string): string {
+export function generateVaultSetupMd(
+	vaultId: string,
+	displayName: string,
+): string {
 	const safe = displayName || "Nia";
 	const slug = vaultSlug(displayName);
 	return `# ${safe} Vault — Setup
@@ -812,7 +896,7 @@ const PROJECT_INSTRUCTIONS_CANDIDATES = [
 	"CURSOR.md",
 ] as const;
 
-async function detectProjectInstructionsFile(): Promise<string | null> {
+export async function detectProjectInstructionsFile(): Promise<string | null> {
 	const fs = await import("node:fs");
 	for (const candidate of PROJECT_INSTRUCTIONS_CANDIDATES) {
 		try {
