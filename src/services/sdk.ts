@@ -7,7 +7,6 @@ import {
 } from "nia-ai-ts";
 import { createResponseError } from "../utils/errors.ts";
 import {
-	configStore,
 	DEFAULT_BASE_URL,
 	EXPERIMENTAL_BASE_URL,
 	getExperimentalOverride,
@@ -604,10 +603,7 @@ async function resolveClientContext(
 		);
 	}
 
-	const [config, baseUrl] = await Promise.all([
-		configStore.read(),
-		resolveBaseUrl(options.baseUrl),
-	]);
+	const baseUrl = await resolveBaseUrl(options.baseUrl);
 
 	return {
 		apiKey,
@@ -615,7 +611,7 @@ async function resolveClientContext(
 		experimental: options.baseUrl
 			? options.baseUrl === EXPERIMENTAL_BASE_URL
 			: (getExperimentalOverride() ??
-				(config.useExperimentalApi || baseUrl === EXPERIMENTAL_BASE_URL)),
+				baseUrl === EXPERIMENTAL_BASE_URL),
 	};
 }
 

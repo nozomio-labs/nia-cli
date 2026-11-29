@@ -91,6 +91,6 @@ describe("experimental mode plugin", () => {
 
 		expect(baseUrlInCommand).toBe("https://configured.example.com");
 		expect((await readConfig()).useExperimentalApi).toBe(true);
-		expect(await resolveBaseUrl()).toBe(EXPERIMENTAL_BASE_URL);
+		expect(await resolveBaseUrl()).toBe("https://configured.example.com");
 	});
 });

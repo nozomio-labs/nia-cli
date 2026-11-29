@@ -3,6 +3,7 @@ import { rmSync } from "node:fs";
 import {
 	getConfigDirPath,
 	resetConfig,
+	setExperimentalOverride,
 	writeConfig,
 } from "../helpers/config-store.ts";
 
@@ -189,7 +190,6 @@ describe("sources content commands", () => {
 			baseUrl: "https://apigcp.trynia.ai/v2",
 			output: undefined,
 		});
-
 		mockReadFile.mockClear();
 		mockGrep.mockClear();
 		mockGetTree.mockClear();
@@ -204,6 +204,7 @@ describe("sources content commands", () => {
 		} catch {
 			// Ignore
 		}
+		setExperimentalOverride(undefined);
 	});
 
 	describe("read (V2ApiDataSourcesService.readDocumentationFile)", () => {
@@ -483,6 +484,7 @@ describe("sources content commands", () => {
 				useExperimentalApi: true,
 				output: undefined,
 			});
+			setExperimentalOverride(true);
 
 			const originalLog = console.log;
 			const originalError = console.error;

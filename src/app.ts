@@ -1,7 +1,7 @@
 import { type CommandNode, Crust } from "@crustjs/core";
 import { renderHelp } from "@crustjs/plugins";
 import pkg from "../package.json";
-import { APP_NAME, persistExperimentalPreference } from "./services/config.ts";
+import { APP_NAME } from "./services/config.ts";
 
 export async function runRootCommand({
 	command,
@@ -13,11 +13,10 @@ export async function runRootCommand({
 	const experimental = flags.experimental;
 
 	if (typeof experimental === "boolean") {
-		await persistExperimentalPreference(experimental);
 		console.log(
 			experimental
-				? "Experimental API enabled. Future commands will use the experimental API."
-				: "Experimental API disabled. Future commands will use the standard API.",
+				? "Experimental API enabled. Use --experimental on commands to enable it."
+				: "Experimental API disabled. Use --experimental on a command to enable it.",
 		);
 		return;
 	}

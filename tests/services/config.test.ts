@@ -17,6 +17,8 @@ import {
 describe("config service", () => {
 	beforeEach(async () => {
 		// Clean the config file before each test
+		delete process.env.NIA_BASE_URL;
+		delete process.env.NIA_API_URL;
 		setExperimentalOverride(undefined);
 		try {
 			await resetConfig();
@@ -37,6 +39,7 @@ describe("config service", () => {
 		// Clean env vars set by tests
 		delete process.env.NIA_API_KEY;
 		delete process.env.NIA_BASE_URL;
+		delete process.env.NIA_API_URL;
 		setExperimentalOverride(undefined);
 	});
 
@@ -215,13 +218,18 @@ describe("config service", () => {
 			expect(url).toBe("https://configured.com");
 		});
 
+		test("uses NIA_API_URL when NIA_BASE_URL is not set", async () => {
+			delete process.env.NIA_BASE_URL;
+			process.env.NIA_API_URL = "https://sdk.example.com/v2";
+			expect(await resolveBaseUrl()).toBe("https://sdk.example.com/v2");
+		});
+
 		test("returns default when no override or config", async () => {
 			const url = await resolveBaseUrl();
 			expect(url).toBe("https://apigcp.trynia.ai/v2");
 		});
 
-		test("prefers experimental base URL over env and config", async () => {
-			process.env.NIA_BASE_URL = "https://env.example.com";
+		test("ignores saved experimental preference and uses configured URL", async () => {
 			await writeConfig({
 				apiKey: undefined,
 				baseUrl: "https://configured.com",
@@ -229,7 +237,7 @@ describe("config service", () => {
 			});
 
 			const url = await resolveBaseUrl();
-			expect(url).toBe("https://api.trynia.ai");
+			expect(url).toBe("https://configured.com");
 		});
 
 		test("override still beats experimental mode", async () => {
